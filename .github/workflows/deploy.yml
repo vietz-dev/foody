@@ -1,0 +1,29 @@
+name: Deploy
+
+# Every push to main goes live in the homelab. Build and Flux notification:
+# https://github.com/vietz-dev/workflows (deploy-images.yaml).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    permissions:
+      contents: read
+      packages: write # push images to ghcr.io
+    uses: vietz-dev/workflows/.github/workflows/deploy-images.yaml@09273c03d4f9c23a8900077d178e0ea2c8aa2d83 # main
+    with:
+      app: foody
+      # Signal image last: foody-web is pushed after foody-api and Flux watches it.
+      images: >-
+        [{"name": "foody-api", "file": "apps/api/Dockerfile"},
+         {"name": "foody-web", "file": "apps/web/Dockerfile"}]
+    secrets:
+      flux-webhook-token: ${{ secrets.FLUX_IMAGE_WEBHOOK_TOKEN }}
