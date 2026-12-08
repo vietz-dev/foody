@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   deploy:
+    # A manual run on another branch would deploy that branch with a newer tag.
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       packages: write # push images to ghcr.io
