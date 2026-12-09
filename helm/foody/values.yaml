@@ -25,9 +25,10 @@ serviceAccount:
   name: ''
 
 # --- Components ---
-# Images are built and pushed by the Release workflow (.github/workflows/release.yml):
-#   ghcr.io/vietz-dev/foody-web:<version>   ghcr.io/vietz-dev/foody-api:<version>
-# tag defaults to Chart.appVersion when left empty.
+# Images are built on every push to main by the Deploy workflow
+# (.github/workflows/deploy.yml) as <YYYYMMDDHHmmss>-<sha7>; this chart is no
+# longer published. Set the tag explicitly (it defaults to Chart.appVersion,
+# which only matches the old SemVer images up to 0.2.3).
 web:
   image:
     repository: ghcr.io/vietz-dev/foody-web
