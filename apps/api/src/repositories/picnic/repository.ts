@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from 'effect';
-import { decrypt, encrypt } from '../../infrastructure/crypto.js';
+import { encrypt, tryDecrypt } from '../../infrastructure/crypto.js';
 import { PrismaService } from '../../infrastructure/prisma.js';
 import { getErrorMessage } from '../utils.js';
 import { PicnicRepositoryError } from './errors.js';
@@ -25,7 +25,8 @@ export const PicnicRepositoryLive = Layer.effect(
       getAccount: (userId) =>
         run(async () => {
           const row = await db.picnicAccount.findUnique({ where: { userId } });
-          return row ? { ...row, authKey: decrypt(row.authKey) } : null;
+          const authKey = row ? tryDecrypt(row.authKey) : null;
+          return row && authKey !== null ? { ...row, authKey } : null;
         }),
       saveAccount: ({ userId, ...account }) =>
         run(async () => {

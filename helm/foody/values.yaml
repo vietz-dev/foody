@@ -147,7 +147,8 @@ postgres:
     database: foody
     # Used to create the chart-managed secret when enabled and no existingSecret.
     password: ''
-    # Reference an existing secret holding key `password` instead of the above.
+    # Reference an existing secret holding key `password` instead of the above. The value
+    # goes into DATABASE_URL unchanged, so it must be URL-safe (e.g. `openssl rand -hex 24`).
     existingSecret: ''
   persistence:
     size: 8Gi
@@ -162,7 +163,8 @@ externalDatabase:
   existingSecret: ''
   existingSecretUrlKey: 'uri'
   # Option B: assemble the DSN from parts; password comes from a Secret key.
-  # Set existingSecretUrlKey: "" to use this path.
+  # Set existingSecretUrlKey: "" to use this path. The password goes into the DSN unchanged,
+  # so it must be URL-safe (e.g. `openssl rand -hex 24`) or use Option A.
   host: ''
   port: 5432
   database: foody

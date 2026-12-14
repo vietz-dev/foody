@@ -53,7 +53,8 @@ export const buildRecipeIngredients = (
 ) =>
   data.ingredients.map((ingredient, index) => ({
     name: ingredient.name,
-    quantity: ingredient.quantity / Math.max(1, data.servings),
+    quantity:
+      ingredient.quantity === null ? null : ingredient.quantity / Math.max(1, data.servings),
     unit: ingredient.unit,
     sortOrder: index,
     ingredientId: ingredientIds.get(ingredient.name)?.ingredientId,

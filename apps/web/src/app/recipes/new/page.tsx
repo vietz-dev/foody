@@ -6,6 +6,7 @@ import type { RecipeInput } from '@foody/contracts';
 import { AppShell, PageHeader } from '../../../components/app-shell';
 import { PlusIcon } from '../../../components/icons';
 import type { ExtractedRecipe } from '../../../lib/server/recipe-extractor';
+import { parseQuantity } from '../../../lib/ingredient-quantity';
 import { createRecipe } from '../actions';
 import { BackToRecipesLink } from '../back-to-recipes-link';
 import { ScanUpload } from './scan-upload';
@@ -35,7 +36,9 @@ export default function NewRecipePage() {
 		setServings(String(r.servings));
 		setPrepTime(r.prepTimeMinutes ? String(r.prepTimeMinutes) : '');
 		setNotes(r.notes ?? '');
-		setIngredients(r.ingredients.map((i) => ({ ...i, quantity: String(i.quantity) })));
+		setIngredients(
+			r.ingredients.map((i) => ({ ...i, quantity: i.quantity == null ? '' : String(i.quantity) }))
+		);
 		setSteps(r.steps.map((s) => s.description));
 	};
 
@@ -50,7 +53,7 @@ export default function NewRecipePage() {
 			notes: notes.trim() || undefined,
 			ingredients: ingredients
 				.filter((i) => i.name.trim())
-				.map((i) => ({ quantity: parseFloat(i.quantity) || 0, unit: i.unit, name: i.name })),
+				.map((i) => ({ quantity: parseQuantity(i.quantity), unit: i.unit, name: i.name })),
 			steps: steps.filter((s) => s.trim()).map((description) => ({ description }))
 		};
 		setError('');

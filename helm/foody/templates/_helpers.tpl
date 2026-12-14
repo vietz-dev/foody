@@ -79,6 +79,19 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 {{- end }}
 
+{{/* Percent-encodes a value for the userinfo part of a URL; urlquery would turn a space into "+". */}}
+{{- define "foody.urlEncode" -}}
+{{- urlquery . | replace "+" "%20" -}}
+{{- end }}
+
+{{/*
+Key of the bundled Postgres password to splice into DATABASE_URL. The chart-managed secret carries
+a percent-encoded copy; a user-supplied secret is used as is, so its password must be URL-safe.
+*/}}
+{{- define "foody.postgres.urlPasswordKey" -}}
+{{- if .Values.postgres.auth.existingSecret }}password{{ else }}password-urlencoded{{ end }}
+{{- end }}
+
 {{/*
 DATABASE_URL env entries for the web/api containers + migrate initContainer. Branch order:
   1. postgres.enabled                          → bundled StatefulSet; password from chart secret.
@@ -93,7 +106,7 @@ Renders cleanly with defaults so `helm template`/lint pass; a real deploy picks 
   valueFrom:
     secretKeyRef:
       name: {{ include "foody.postgres.secretName" . }}
-      key: password
+      key: {{ include "foody.postgres.urlPasswordKey" . }}
 - name: DATABASE_URL
   value: "postgresql://{{ .Values.postgres.auth.username }}:$(POSTGRES_PASSWORD)@{{ include "foody.postgres.fullname" . }}:5432/{{ .Values.postgres.auth.database }}?schema=public"
 {{- else if and .Values.externalDatabase.existingSecret .Values.externalDatabase.existingSecretUrlKey }}

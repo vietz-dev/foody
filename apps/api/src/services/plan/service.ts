@@ -1,15 +1,17 @@
 import { Context, Effect, Layer } from 'effect';
 import { PlanRepository } from '../../repositories/plan/repository.js';
 import { mapRecipe } from '../recipe/utils.js';
-import { PlanServiceError } from './errors.js';
-import { mapPlanDate, mapPlanServiceError } from './internal.js';
+import { PlanRecipeNotFoundError, type PlanServiceError } from './errors.js';
+import { mapPlanDate, mapPlanServiceError, normalizePortions } from './internal.js';
 
 export type IPlanService = {
   list: (householdId: string) => Effect.Effect<any[], PlanServiceError>;
-  toggle: (
+  /** Sets the plan state to `planned`; repeating the call changes nothing. */
+  setPlanned: (
     householdId: string,
-    recipeId: string
-  ) => Effect.Effect<{ selected: boolean }, PlanServiceError>;
+    recipeId: string,
+    planned: boolean
+  ) => Effect.Effect<{ planned: boolean }, PlanServiceError | PlanRecipeNotFoundError>;
   portions: (
     householdId: string,
     recipeId: string,
@@ -36,13 +38,21 @@ export const PlanServiceLive = Layer.effect(
           ),
           Effect.mapError(mapPlanServiceError)
         ),
-      toggle: (householdId, recipeId) =>
-        repository.toggle(householdId, recipeId).pipe(
-          Effect.map((selected) => ({ selected })),
-          Effect.mapError(mapPlanServiceError)
+      setPlanned: (householdId, recipeId, planned) =>
+        Effect.gen(function* () {
+          const exists = yield* repository.recipeExists(householdId, recipeId);
+          if (!exists)
+            return yield* new PlanRecipeNotFoundError({ message: 'Rezept nicht gefunden.' });
+          yield* repository.setPlanned(householdId, recipeId, planned);
+          return { planned };
+        }).pipe(
+          Effect.mapError((error) =>
+            error instanceof PlanRecipeNotFoundError ? error : mapPlanServiceError(error)
+          )
         ),
       portions: (householdId, recipeId, value) =>
-        repository.portions(householdId, recipeId, value).pipe(
+        Effect.succeed(normalizePortions(value)).pipe(
+          Effect.tap((portions) => repository.portions(householdId, recipeId, portions)),
           Effect.map((portions) => ({ portions })),
           Effect.mapError(mapPlanServiceError)
         )

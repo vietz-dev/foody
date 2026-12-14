@@ -15,7 +15,10 @@ export const ExtractedRecipeSchema = z.object({
 	notes: z.string().optional().describe('Allgemeine Notizen oder Hinweise zum Rezept (optional)'),
 	ingredients: z.array(
 		z.object({
-			quantity: z.number().describe('Menge (z.B. 2, 0.5, 200)'),
+			quantity: z
+				.number()
+				.nullable()
+				.describe('Menge (z.B. 2, 0.5, 200) — null wenn keine Menge angegeben ist (nach Bedarf)'),
 			unit: z
 				.string()
 				.describe('Einheit (z.B. g, ml, EL, TL, Stück, Prise) — leer lassen wenn keine'),

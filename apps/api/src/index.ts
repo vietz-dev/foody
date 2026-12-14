@@ -5,6 +5,7 @@ import { Effect } from 'effect';
 import { Hono } from 'hono';
 import { contract } from '@foody/contracts';
 import { createHonoEffectRuntime } from '@foody/hono-effect';
+import { describeErrorForLog, toOrpcError } from './http-errors.js';
 import { AppLive, Auth } from './dependencies/runtime-deps.js';
 import { CatalogService } from './services/catalog/service.js';
 import { PicnicService } from './services/picnic/service.js';
@@ -15,7 +16,9 @@ import { ShoppingListService } from './services/shoppingList/service.js';
 export type Context = { householdId: string; userId: string };
 export type ContextResolver = (request: Request) => Promise<Context | null>;
 const os = implement<typeof contract, Context>(contract);
-const { runService } = createHonoEffectRuntime(AppLive);
+const runtime = createHonoEffectRuntime(AppLive);
+const runService: typeof runtime.runService = (tag, call, options) =>
+  runtime.runService(tag, (service) => call(service).pipe(Effect.mapError(toOrpcError)), options);
 
 const router = os.router({
   recipes: {
@@ -40,8 +43,10 @@ const router = os.router({
     list: os.plan.list.handler(({ context }) =>
       runService(PlanService, (service) => service.list(context.householdId))
     ),
-    toggle: os.plan.toggle.handler(({ input, context }) =>
-      runService(PlanService, (service) => service.toggle(context.householdId, input.recipeId))
+    setPlanned: os.plan.setPlanned.handler(({ input, context }) =>
+      runService(PlanService, (service) =>
+        service.setPlanned(context.householdId, input.recipeId, input.planned)
+      )
     ),
     setPortions: os.plan.setPortions.handler(({ input, context }) =>
       runService(PlanService, (service) =>
@@ -119,7 +124,7 @@ const router = os.router({
 export function createApp(resolveContext: ContextResolver = async () => null) {
   const app = new Hono();
   const handler = new RPCHandler(router, {
-    interceptors: [onError((error) => console.error(error))]
+    interceptors: [onError((error) => console.error(describeErrorForLog(error)))]
   });
   app.get('/health', (c) => c.json({ status: 'ok' }));
   app.use('/rpc/*', async (c, next) => {

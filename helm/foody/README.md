@@ -76,7 +76,7 @@ Datenbank — Variante B: gebündeltes Postgres vom Chart (Schnellstart):
 postgres:
   enabled: true
   auth:
-    password: '<openssl rand -base64 24>' # oder existingSecret setzen
+    password: '<openssl rand -base64 24>' # oder existingSecret setzen; das Chart kodiert es für die DATABASE_URL
   persistence:
     size: 8Gi
     storageClass: '' # leer = Default-StorageClass des Clusters

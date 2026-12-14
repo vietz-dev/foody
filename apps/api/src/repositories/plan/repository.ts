@@ -2,7 +2,7 @@ import { Context, Effect, Layer } from 'effect';
 import { PrismaService } from '../../infrastructure/prisma.js';
 import { tryRepositoryPromise } from '../utils.js';
 import { PlanRepositoryError } from './errors.js';
-import { addPlanState, normalizePortions } from './internal.js';
+import { addPlanState } from './internal.js';
 import type { IPlanRepository } from './types.js';
 
 export class PlanRepository extends Context.Tag('PlanRepository')<
@@ -23,37 +23,31 @@ export const PlanRepositoryLive = Layer.effect(
           ]);
           return addPlanState(recipes, items);
         }, PlanRepositoryError),
-      toggle: (householdId, recipeId) =>
+      recipeExists: (householdId, recipeId) =>
+        tryRepositoryPromise(
+          async () => (await db.recipe.count({ where: { id: recipeId, householdId } })) > 0,
+          PlanRepositoryError
+        ),
+      setPlanned: (householdId, recipeId, planned) =>
         tryRepositoryPromise(async () => {
-          const existing = await db.weeklyPlanItem.findUnique({
-            where: { householdId_recipeId: { householdId, recipeId } }
+          const key = { householdId_recipeId: { householdId, recipeId } };
+          await db.weeklyPlanItem.upsert({
+            where: key,
+            create: {
+              householdId,
+              recipeId,
+              selected: planned,
+              selectedAt: planned ? new Date() : null
+            },
+            update: planned ? { selected: true, selectedAt: new Date() } : { selected: false }
           });
-          if (existing) {
-            const selected = !existing.selected;
-            await db.weeklyPlanItem.update({
-              where: { id: existing.id },
-              data: selected ? { selected, selectedAt: new Date() } : { selected }
-            });
-            return selected;
-          }
-          await db.weeklyPlanItem.create({
-            data: { householdId, recipeId, selected: true, selectedAt: new Date() }
-          });
-          return true;
         }, PlanRepositoryError),
       portions: (householdId, recipeId, portions) =>
         tryRepositoryPromise(async () => {
-          const value = normalizePortions(portions);
-          const item = await db.weeklyPlanItem.findUnique({
-            where: { householdId_recipeId: { householdId, recipeId } }
+          await db.weeklyPlanItem.updateMany({
+            where: { householdId, recipeId },
+            data: { portions }
           });
-          if (item) {
-            await db.weeklyPlanItem.update({
-              where: { id: item.id },
-              data: { portions: value }
-            });
-          }
-          return value;
         }, PlanRepositoryError)
     };
 

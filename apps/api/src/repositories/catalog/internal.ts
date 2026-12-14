@@ -1,3 +1,4 @@
+import { RuleViolationError } from '../../rule-violation.js';
 import { normalizeIngredientName } from '../utils.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { CatalogBackfillResult, ResolveCatalogGroupRequest } from './types.js';
@@ -63,21 +64,21 @@ export const resolveCatalogGroup = async (
 ): Promise<void> => {
   const ids = [targetId, ...sourceIds];
   if (new Set(ids).size !== ids.length)
-    throw new Error('Eine Zutat darf nur einmal in der Gruppe stehen.');
+    throw new RuleViolationError('Eine Zutat darf nur einmal in der Gruppe stehen.');
   const canonicalName = name.trim();
-  if (!canonicalName) throw new Error('Bitte einen Namen eingeben.');
+  if (!canonicalName) throw new RuleViolationError('Bitte einen Namen eingeben.');
 
   await db.$transaction(async (tx) => {
     const entries = await tx.ingredient.findMany({ where: { householdId, id: { in: ids } } });
     if (entries.length !== ids.length)
-      throw new Error('Mindestens eine Zutat gehört nicht mehr zu diesem Haushalt.');
+      throw new RuleViolationError('Mindestens eine Zutat gehört nicht mehr zu diesem Haushalt.');
     const byId = new Map(entries.map((entry) => [entry.id, entry]));
     let target = byId.get(targetId)!;
     const mappedProducts = new Set(
       entries.flatMap((entry) => (entry.picnicProductId ? [entry.picnicProductId] : []))
     );
     if (mappedProducts.size > 1 && (!acceptPicnicConflict || !target.picnicProductId))
-      throw new Error(
+      throw new RuleViolationError(
         'Unterschiedliche Picnic-Produkte: Bitte eine zugeordnete Zielzutat bestätigen.'
       );
 
@@ -139,21 +140,23 @@ export const detachCatalogExpression = async (
       where: { id: expressionId, ingredient: { householdId } },
       include: { ingredient: true }
     });
-    if (!expression) throw new Error('Dieser Ausdruck gehört nicht zum Haushalt.');
+    if (!expression) throw new RuleViolationError('Dieser Ausdruck gehört nicht zum Haushalt.');
 
     const remaining = await tx.ingredientExpression.findMany({
       where: { ingredientId: expression.ingredientId, id: { not: expressionId } },
       orderBy: { createdAt: 'asc' }
     });
     if (!remaining.length)
-      throw new Error('Die letzte Zutat einer Gruppe kann nicht entfernt werden.');
+      throw new RuleViolationError('Die letzte Zutat einer Gruppe kann nicht entfernt werden.');
     if (
       remaining.some(
         (member) =>
           normalizeIngredientName(member.name) === normalizeIngredientName(expression.name)
       )
     )
-      throw new Error('Gleichlautende Ausdrücke können nicht getrennt zugeordnet werden.');
+      throw new RuleViolationError(
+        'Gleichlautende Ausdrücke können nicht getrennt zugeordnet werden.'
+      );
 
     const detached = await tx.ingredient.create({
       data: {

@@ -8,6 +8,7 @@
 		"dev:proxy": "NODE_USE_SYSTEM_CA=1 devproxy run --project foody --url-env BETTER_AUTH_URL web -- next dev -p '{port}'",
 		"build": "next build",
 		"start": "next start",
+		"test": "vitest run",
 		"check-types": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -40,6 +41,7 @@
 		"@types/react-dom": "^19.1.0",
 		"postcss": "^8.5.6",
 		"tailwindcss": "^4.3.0",
-		"typescript": "5.9.3"
+		"typescript": "5.9.3",
+		"vitest": "^4.1.0"
 	}
 }

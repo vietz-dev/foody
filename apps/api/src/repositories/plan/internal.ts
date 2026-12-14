@@ -1,6 +1,3 @@
-export const normalizePortions = (portions: number): number =>
-  Math.max(1, Number.isFinite(Math.trunc(portions)) ? Math.trunc(portions) : 1);
-
 export const addPlanState = <
   Recipe extends { id: string },
   PlanItem extends {
