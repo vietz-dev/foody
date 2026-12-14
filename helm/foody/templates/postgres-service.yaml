@@ -26,6 +26,9 @@ metadata:
     app.kubernetes.io/component: postgres
 type: Opaque
 stringData:
-  password: {{ .Values.postgres.auth.password | required "postgres.auth.password is required when postgres.enabled and no existingSecret is set" | quote }}
+  {{- $password := .Values.postgres.auth.password | required "postgres.auth.password is required when postgres.enabled and no existingSecret is set" }}
+  password: {{ $password | quote }}
+  # Same password, percent-encoded for use inside DATABASE_URL (see foody.databaseEnv).
+  password-urlencoded: {{ include "foody.urlEncode" $password | quote }}
 {{- end }}
 {{- end }}

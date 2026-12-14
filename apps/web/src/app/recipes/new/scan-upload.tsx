@@ -17,7 +17,10 @@ export function ScanUpload({ onExtracted }: { onExtracted: (recipe: ExtractedRec
 		files.forEach((f) => body.append('images', f));
 		try {
 			const res = await fetch('/api/recipes/scan', { method: 'POST', body });
-			if (!res.ok) throw new Error(`Fehler ${res.status}: ${await res.text()}`);
+			if (!res.ok) {
+				const body = await res.json().catch(() => null);
+				throw new Error(body?.error ?? `Fehler ${res.status}`);
+			}
 			onExtracted(await res.json());
 		} catch (e) {
 			setError(e instanceof Error ? e.message : 'Unbekannter Fehler');

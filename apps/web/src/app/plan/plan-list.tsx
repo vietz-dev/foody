@@ -4,23 +4,38 @@ import { Button, Input, InputGroup } from '@chakra-ui/react';
 import type { PlanRecipe } from '@foody/contracts';
 import { PortionStepper } from '../../components/portion-stepper';
 import { CheckIcon, PlusIcon, SearchIcon } from '../../components/icons';
-import { setPortions, togglePlan } from './actions';
+import { setPlanned, setPortions } from './actions';
 
 export function PlanList({ initial }: { initial: PlanRecipe[] }) {
-	// ponytail: optimistic local state; on action error the page re-renders from the server.
+	// Optimistic local state; a failed action restores the previous value and shows an error.
 	const [items, setItems] = useState(initial);
+	const [error, setError] = useState('');
 	const [query, setQuery] = useState('');
 	const update = (id: string, patch: Partial<PlanRecipe>) =>
 		setItems((list) => list.map((i) => (i.id === id ? { ...i, ...patch } : i)));
 
+	const save = (
+		item: PlanRecipe,
+		patch: Partial<PlanRecipe>,
+		send: () => Promise<Partial<PlanRecipe>>
+	) => {
+		const previous = { planned: item.planned, portions: item.portions };
+		setError('');
+		update(item.id, patch);
+		send().then(
+			(saved) => update(item.id, saved),
+			() => {
+				update(item.id, previous);
+				setError(`„${item.name}“ konnte nicht gespeichert werden. Bitte erneut versuchen.`);
+			}
+		);
+	};
 	const toggle = (item: PlanRecipe) => {
-		update(item.id, { planned: !item.planned });
-		togglePlan(item.id).then((planned) => update(item.id, { planned }));
+		const planned = !item.planned;
+		save(item, { planned }, async () => ({ planned: await setPlanned(item.id, planned) }));
 	};
-	const portions = (item: PlanRecipe, value: number) => {
-		update(item.id, { portions: value });
-		setPortions(item.id, value).then((portions) => update(item.id, { portions }));
-	};
+	const portions = (item: PlanRecipe, value: number) =>
+		save(item, { portions: value }, async () => ({ portions: await setPortions(item.id, value) }));
 
 	const visible = items.filter((i) => i.name.toLowerCase().includes(query.trim().toLowerCase()));
 	const selected = visible.filter((i) => i.planned);
@@ -38,6 +53,12 @@ export function PlanList({ initial }: { initial: PlanRecipe[] }) {
 					onChange={(e) => setQuery(e.target.value)}
 				/>
 			</InputGroup>
+
+			{error && (
+				<p role="alert" className="mt-3 text-sm text-red-600">
+					⚠ {error}
+				</p>
+			)}
 
 			<Section
 				title="Diese Woche"

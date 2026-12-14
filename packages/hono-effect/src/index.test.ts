@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, Data, Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { createHonoEffectRuntime } from './index.js';
 
@@ -23,6 +23,18 @@ describe('createHonoEffectRuntime', () => {
     const result = runtime.run(Effect.fail(new Error('request failed')));
 
     await expect(result).rejects.toThrow('request failed');
+    await runtime.dispose();
+  });
+
+  it('rejects with the typed failure itself, not a wrapper', async () => {
+    class NotFound extends Data.TaggedError('NotFound')<{ message: string }> {}
+    const runtime = createHonoEffectRuntime(Layer.empty);
+
+    const error = await runtime
+      .run(Effect.fail(new NotFound({ message: 'missing' })))
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(NotFound);
     await runtime.dispose();
   });
 

@@ -20,3 +20,15 @@ export const decrypt = (encoded: string): string => {
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
 };
+
+/**
+ * A token that cannot be decrypted (the secret was rotated, or the stored value is damaged)
+ * is useless, not fatal: callers treat it as "not connected" so the person can reconnect.
+ */
+export const tryDecrypt = (encoded: string): string | null => {
+  try {
+    return decrypt(encoded);
+  } catch {
+    return null;
+  }
+};

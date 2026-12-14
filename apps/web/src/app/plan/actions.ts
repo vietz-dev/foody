@@ -5,11 +5,11 @@ import { requireUser } from '@/lib/server/session';
 
 const revalidate = () => ['/', '/plan', '/plan/einkaufsliste'].forEach((p) => revalidatePath(p));
 
-export async function togglePlan(recipeId: string) {
+export async function setPlanned(recipeId: string, planned: boolean) {
 	await requireUser();
-	const result = await api.plan.toggle({ recipeId });
+	const result = await api.plan.setPlanned({ recipeId, planned });
 	revalidate();
-	return result.selected;
+	return result.planned;
 }
 
 export async function setPortions(recipeId: string, portions: number) {

@@ -2,7 +2,12 @@ import { oc } from '@orpc/contract';
 import { z } from 'zod';
 
 const id = z.string().min(1);
-const ingredient = z.object({ quantity: z.number(), unit: z.string(), name: z.string().min(1) });
+/** A null quantity means "nach Bedarf": no amount to scale or shop for. */
+const ingredient = z.object({
+  quantity: z.number().nullable(),
+  unit: z.string(),
+  name: z.string().min(1)
+});
 const step = z.object({ description: z.string().min(1) });
 const recipe = z.object({
   id,
@@ -89,7 +94,9 @@ export const contract = {
   },
   plan: {
     list: oc.input(z.object({})).output(z.array(planRecipe)),
-    toggle: oc.input(z.object({ recipeId: id })).output(z.object({ selected: z.boolean() })),
+    setPlanned: oc
+      .input(z.object({ recipeId: id, planned: z.boolean() }))
+      .output(z.object({ planned: z.boolean() })),
     setPortions: oc
       .input(z.object({ recipeId: id, portions: z.number() }))
       .output(z.object({ portions: z.number().int() }))

@@ -65,7 +65,13 @@ export function ShoppingGroup({
 
 	const pick = async (item: ShoppingListItem, product: PicnicProductRef | null) => {
 		setPicking(null);
-		if (item.ingredientId) await mapPicnicProduct(item.ingredientId, product);
+		if (!item.ingredientId) return;
+		setNotice('');
+		try {
+			await mapPicnicProduct(item.ingredientId, product);
+		} catch {
+			setNotice(`Picnic-Produkt für „${item.name}“ konnte nicht gespeichert werden.`);
+		}
 	};
 
 	return (

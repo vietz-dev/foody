@@ -71,6 +71,9 @@ jobs:
             --set secrets.oidcClientSecret=ci-test \
             --set secrets.anthropicApiKey=ci-test
 
+      - name: Check DATABASE_URL password encoding
+        run: helm/foody/ci/check-database-url.sh
+
       - name: Template Helm chart
         run: |
           SECRETS="--set secrets.betterAuthSecret=ci --set secrets.oidcClientId=ci --set secrets.oidcClientSecret=ci --set secrets.anthropicApiKey=ci"
