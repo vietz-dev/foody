@@ -2,7 +2,14 @@ import { Context, Effect, Layer } from 'effect';
 import type { RecipeInput } from '@foody/contracts';
 import { RecipeRepository } from '../../repositories/recipe/repository.js';
 import { RecipeServiceError } from './errors.js';
-import { mapRecipeServiceError } from './internal.js';
+import { RuleViolationError } from '../../rule-violation.js';
+import {
+  buildRecipeData,
+  buildRecipeIngredients,
+  buildRecipeSteps,
+  mapRecipeServiceError,
+  resolveIngredientIds
+} from './internal.js';
 import { mapRecipe, mapRecipeDetails } from './utils.js';
 
 export type IRecipeService = {
@@ -13,7 +20,7 @@ export type IRecipeService = {
     householdId: string,
     id: string,
     input: RecipeInput
-  ) => Effect.Effect<{ success: true }, RecipeServiceError>;
+  ) => Effect.Effect<{ success: true }, RecipeServiceError | RuleViolationError>;
   delete: (householdId: string, id: string) => Effect.Effect<{ success: true }, RecipeServiceError>;
 };
 
@@ -25,26 +32,61 @@ export const RecipeServiceLive = Layer.effect(
     const repository = yield* RecipeRepository;
     const service: IRecipeService = {
       list: (householdId) =>
-        repository.list(householdId).pipe(
+        repository.listRecipes(householdId).pipe(
           Effect.map((rows) => rows.map(mapRecipe)),
           Effect.mapError(mapRecipeServiceError)
         ),
       get: (householdId, id) =>
-        repository.get(householdId, id).pipe(
+        repository.getRecipe(householdId, id).pipe(
           Effect.map((row) => (row ? mapRecipeDetails(row) : null)),
           Effect.mapError(mapRecipeServiceError)
         ),
       create: (householdId, input) =>
         repository
-          .create(householdId, input)
+          .transaction((store) =>
+            Effect.gen(function* () {
+              const ingredientIds = yield* resolveIngredientIds(
+                store,
+                householdId,
+                input.ingredients.map((ingredient) => ingredient.name)
+              );
+              return yield* store.createRecipe(
+                householdId,
+                buildRecipeData(input),
+                buildRecipeIngredients(input, ingredientIds),
+                buildRecipeSteps(input)
+              );
+            })
+          )
           .pipe(Effect.map(mapRecipeDetails), Effect.mapError(mapRecipeServiceError)),
       update: (householdId, id, input) =>
         repository
-          .update(householdId, id, input)
-          .pipe(Effect.as({ success: true as const }), Effect.mapError(mapRecipeServiceError)),
+          .transaction((store) =>
+            Effect.gen(function* () {
+              if (!(yield* store.recipeExists(householdId, id)))
+                return yield* Effect.fail(new RuleViolationError('Rezept nicht gefunden.'));
+              const ingredientIds = yield* resolveIngredientIds(
+                store,
+                householdId,
+                input.ingredients.map((ingredient) => ingredient.name)
+              );
+              yield* store.replaceRecipe(
+                id,
+                buildRecipeData(input),
+                buildRecipeIngredients(input, ingredientIds),
+                buildRecipeSteps(input)
+              );
+            })
+          )
+          .pipe(
+            Effect.as({ success: true as const }),
+            Effect.mapError((error) =>
+              error instanceof RuleViolationError ? error : mapRecipeServiceError(error)
+            )
+          ),
       delete: (householdId, id) =>
         repository
-          .delete(householdId, id)
+          .deleteRecipe(householdId, id)
           .pipe(Effect.as({ success: true as const }), Effect.mapError(mapRecipeServiceError))
     };
 

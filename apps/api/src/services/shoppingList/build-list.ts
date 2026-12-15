@@ -1,6 +1,10 @@
-import { suggestPackCount } from '../../services/picnic/quantity.js';
-import { normalizeIngredientName } from '../utils.js';
-import type { ShoppingList, ShoppingListItem } from './types.js';
+import { suggestPackCount } from '../picnic/quantity.js';
+import { normalizeIngredientName } from '../ingredient-name.js';
+import type {
+  PlannedRecipeRow,
+  ShoppingList,
+  ShoppingListItem
+} from '../../repositories/shoppingList/types.js';
 
 type CatalogEntry = {
   id: string;
@@ -10,22 +14,10 @@ type CatalogEntry = {
   picnicProductName?: string | null;
   picnicUnitQuantity?: string | null;
 };
-type PlannedRecipe = {
-  recipeId: string;
-  portions: number;
-  recipe: {
-    ingredients: Array<{
-      ingredientId: string | null;
-      name: string;
-      quantity: unknown;
-      unit: string | null;
-    }>;
-  };
-};
 type AggregatedItem = Omit<ShoppingListItem, 'recipeCount' | 'picnic'> & { recipeIds: Set<string> };
 
 export const buildShoppingList = (
-  items: PlannedRecipe[],
+  items: PlannedRecipeRow[],
   catalog: CatalogEntry[]
 ): ShoppingList => {
   const catalogById = new Map(catalog.map((entry) => [entry.id, entry]));

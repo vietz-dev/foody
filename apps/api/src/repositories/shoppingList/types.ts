@@ -16,6 +16,22 @@ export type ShoppingListItem = {
   picnic: { id: string; name: string; unitQuantity: string; count: number } | null;
 };
 
+export type PlannedRecipeRow = {
+  recipeId: string;
+  portions: number;
+  recipe: {
+    ingredients: Array<{
+      ingredientId: string | null;
+      name: string;
+      quantity: unknown;
+      unit: string | null;
+    }>;
+  };
+};
+
 export type IShoppingListRepository = {
-  get: (householdId: string) => Effect.Effect<ShoppingList, ShoppingListRepositoryError>;
+  /** Selected weekly-plan items with their recipes' ingredients. */
+  listPlannedRecipes: (
+    householdId: string
+  ) => Effect.Effect<PlannedRecipeRow[], ShoppingListRepositoryError>;
 };

@@ -49,11 +49,13 @@ const catalogRepository = makeCatalogRepositoryDeps(PrismaLive);
 const shoppingListRepository = makeShoppingListRepositoryDeps(PrismaLive);
 const picnicRepository = makePicnicRepositoryDeps(PrismaLive);
 
+const catalogService = makeCatalogServiceDeps(catalogRepository);
+
 export const AppLive: Layer.Layer<RuntimeDeps> = Layer.mergeAll(
   makeRecipeServiceDeps(recipeRepository),
   makePlanServiceDeps(planRepository),
-  makeCatalogServiceDeps(catalogRepository),
-  makeShoppingListServiceDeps(shoppingListRepository),
+  catalogService,
+  makeShoppingListServiceDeps(shoppingListRepository, catalogService),
   makePicnicServiceDeps(picnicRepository),
   authLayer
 );

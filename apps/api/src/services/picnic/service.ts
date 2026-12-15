@@ -2,7 +2,7 @@ import { Context, Effect, Layer } from 'effect';
 import PicnicClient from 'picnic-api';
 import { PicnicRepository } from '../../repositories/picnic/repository.js';
 import type { PicnicAccount, PicnicProductRef } from '../../repositories/picnic/types.js';
-import { getErrorMessage } from '../../repositories/utils.js';
+import { getErrorMessage } from '../../error-message.js';
 import { PicnicNotConnectedError, PicnicServiceError } from './errors.js';
 
 export type PicnicStatus = {
