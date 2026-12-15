@@ -8,15 +8,20 @@ import { PlanService, PlanServiceLive } from './service.js';
 /** In-memory plan keyed by household, so a household can only see its own recipes. */
 const setup = (recipesByHousehold: Record<string, string[]>) => {
   const planned = new Set<string>();
+  const items = new Map<string, { selected: boolean; selectedAt?: Date | null }>();
   const portionCalls: number[] = [];
   const repository: IPlanRepository = {
-    list: () => Effect.succeed([]),
+    listRecipes: () => Effect.succeed([]),
+    listItems: () => Effect.succeed([]),
     recipeExists: (householdId, recipeId) =>
       Effect.succeed((recipesByHousehold[householdId] ?? []).includes(recipeId)),
-    setPlanned: (householdId, recipeId, value) =>
+    saveItem: (householdId, recipeId, create, update) =>
       Effect.sync(() => {
         const key = `${householdId}/${recipeId}`;
-        if (value) planned.add(key);
+        const existing = items.get(key);
+        const next = existing ? { ...existing, ...update } : { ...create };
+        items.set(key, next);
+        if (next.selected) planned.add(key);
         else planned.delete(key);
       }),
     portions: (_householdId, _recipeId, portions) =>
@@ -25,7 +30,7 @@ const setup = (recipesByHousehold: Record<string, string[]>) => {
   const layer = PlanServiceLive.pipe(Layer.provide(Layer.succeed(PlanRepository, repository)));
   const run = <A, E>(call: (service: PlanService['Type']) => Effect.Effect<A, E>) =>
     Effect.runPromise(Effect.flatMap(PlanService, call).pipe(Effect.provide(layer), Effect.either));
-  return { planned, portionCalls, run };
+  return { planned, items, portionCalls, run };
 };
 
 describe('PlanService.setPlanned', () => {
@@ -37,6 +42,15 @@ describe('PlanService.setPlanned', () => {
     await run((s) => s.setPlanned('h1', 'r1', false));
     await run((s) => s.setPlanned('h1', 'r1', false));
     expect(planned.has('h1/r1')).toBe(false);
+  });
+
+  it('keeps the planning stamp when a planned recipe is unplanned', async () => {
+    const { items, run } = setup({ h1: ['r1'] });
+    await run((s) => s.setPlanned('h1', 'r1', true));
+    const stamp = items.get('h1/r1')!.selectedAt;
+    await run((s) => s.setPlanned('h1', 'r1', false));
+    expect(stamp).toBeInstanceOf(Date);
+    expect(items.get('h1/r1')).toEqual({ selected: false, selectedAt: stamp });
   });
 
   it('refuses a recipe that belongs to another household and plans nothing', async () => {

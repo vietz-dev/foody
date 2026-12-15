@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect';
 import { encrypt, tryDecrypt } from '../../infrastructure/crypto.js';
 import { PrismaService } from '../../infrastructure/prisma.js';
-import { getErrorMessage } from '../utils.js';
+import { getErrorMessage } from '../../error-message.js';
 import { PicnicRepositoryError } from './errors.js';
 import type { IPicnicRepository } from './types.js';
 

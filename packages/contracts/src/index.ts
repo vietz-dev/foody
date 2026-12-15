@@ -82,6 +82,10 @@ const catalogEntry = z.object({
 });
 
 export const contract = {
+  account: {
+    /** The signed-in user; also how the web app learns whether a session is valid. */
+    me: oc.input(z.object({})).output(z.object({ id, name: z.string(), email: z.string() }))
+  },
   recipes: {
     list: oc.input(z.object({})).output(z.array(recipe)),
     get: oc.input(z.object({ id })).output(recipeDetails.nullable()),

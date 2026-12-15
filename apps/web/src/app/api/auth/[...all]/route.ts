@@ -1,3 +1,4 @@
-import { toNextJsHandler } from 'better-auth/next-js';
-import { auth } from '@/lib/server/auth-next';
-export const { GET, POST } = toNextJsHandler(auth);
+import { forwardToApi } from '@/lib/server/auth-proxy';
+
+export const GET = forwardToApi;
+export const POST = forwardToApi;

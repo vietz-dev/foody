@@ -6,8 +6,9 @@ The API is contract-first: request and response schemas live in
 
 `createApp(resolveContext)` receives the authenticated household context. The
 default export resolves it from the Better Auth session cookie forwarded by the
-web app (`@vietz/auth`, shared with the web app), so `BETTER_AUTH_SECRET` and
-`BETTER_AUTH_URL` must match `apps/web`. No household identifier is accepted
+web app. The API owns Better Auth (`/api/auth/*`), OIDC and Prisma, so it alone
+needs `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL` and the OIDC
+credentials; the web app only forwards requests to it. No household identifier is accepted
 from an untrusted client header. Local development loads secrets from the root
 `fnox.toml` through the root `pnpm dev` script; `.env` is only for non-secret
 local overrides. See the root README for age-key and secret setup.

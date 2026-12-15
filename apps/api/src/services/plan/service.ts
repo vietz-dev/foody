@@ -2,7 +2,13 @@ import { Context, Effect, Layer } from 'effect';
 import { PlanRepository } from '../../repositories/plan/repository.js';
 import { mapRecipe } from '../recipe/utils.js';
 import { PlanRecipeNotFoundError, type PlanServiceError } from './errors.js';
-import { mapPlanDate, mapPlanServiceError, normalizePortions } from './internal.js';
+import {
+  addPlanState,
+  mapPlanDate,
+  mapPlanServiceError,
+  normalizePortions,
+  planItemWrites
+} from './internal.js';
 
 export type IPlanService = {
   list: (householdId: string) => Effect.Effect<any[], PlanServiceError>;
@@ -27,9 +33,9 @@ export const PlanServiceLive = Layer.effect(
     const repository = yield* PlanRepository;
     const service: IPlanService = {
       list: (householdId) =>
-        repository.list(householdId).pipe(
-          Effect.map((rows) =>
-            rows.map((row: any) => ({
+        Effect.all([repository.listRecipes(householdId), repository.listItems(householdId)]).pipe(
+          Effect.map(([recipes, items]) =>
+            addPlanState(recipes, items).map((row: any) => ({
               ...mapRecipe(row),
               planned: row.planned,
               plannedAt: mapPlanDate(row.plannedAt),
@@ -43,7 +49,8 @@ export const PlanServiceLive = Layer.effect(
           const exists = yield* repository.recipeExists(householdId, recipeId);
           if (!exists)
             return yield* new PlanRecipeNotFoundError({ message: 'Rezept nicht gefunden.' });
-          yield* repository.setPlanned(householdId, recipeId, planned);
+          const writes = planItemWrites(planned, new Date());
+          yield* repository.saveItem(householdId, recipeId, writes.create, writes.update);
           return { planned };
         }).pipe(
           Effect.mapError((error) =>

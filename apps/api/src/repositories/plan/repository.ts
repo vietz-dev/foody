@@ -2,7 +2,6 @@ import { Context, Effect, Layer } from 'effect';
 import { PrismaService } from '../../infrastructure/prisma.js';
 import { tryRepositoryPromise } from '../utils.js';
 import { PlanRepositoryError } from './errors.js';
-import { addPlanState } from './internal.js';
 import type { IPlanRepository } from './types.js';
 
 export class PlanRepository extends Context.Tag('PlanRepository')<
@@ -15,31 +14,27 @@ export const PlanRepositoryLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* PrismaService;
     const repository: IPlanRepository = {
-      list: (householdId) =>
-        tryRepositoryPromise(async () => {
-          const [recipes, items] = await Promise.all([
-            db.recipe.findMany({ where: { householdId }, orderBy: { name: 'asc' } }),
-            db.weeklyPlanItem.findMany({ where: { householdId } })
-          ]);
-          return addPlanState(recipes, items);
-        }, PlanRepositoryError),
+      listRecipes: (householdId) =>
+        tryRepositoryPromise(
+          () => db.recipe.findMany({ where: { householdId }, orderBy: { name: 'asc' } }),
+          PlanRepositoryError
+        ),
+      listItems: (householdId) =>
+        tryRepositoryPromise(
+          () => db.weeklyPlanItem.findMany({ where: { householdId } }),
+          PlanRepositoryError
+        ),
       recipeExists: (householdId, recipeId) =>
         tryRepositoryPromise(
           async () => (await db.recipe.count({ where: { id: recipeId, householdId } })) > 0,
           PlanRepositoryError
         ),
-      setPlanned: (householdId, recipeId, planned) =>
+      saveItem: (householdId, recipeId, create, update) =>
         tryRepositoryPromise(async () => {
-          const key = { householdId_recipeId: { householdId, recipeId } };
           await db.weeklyPlanItem.upsert({
-            where: key,
-            create: {
-              householdId,
-              recipeId,
-              selected: planned,
-              selectedAt: planned ? new Date() : null
-            },
-            update: planned ? { selected: true, selectedAt: new Date() } : { selected: false }
+            where: { householdId_recipeId: { householdId, recipeId } },
+            create: { householdId, recipeId, ...create },
+            update
           });
         }, PlanRepositoryError),
       portions: (householdId, recipeId, portions) =>
