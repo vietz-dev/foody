@@ -1,9 +1,11 @@
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { auth } from './auth-next';
+import { api } from './api';
 
+/** The signed-in user, or a redirect to the login page when the API rejects the session. */
 export async function requireUser() {
-	const session = await auth.api.getSession({ headers: await headers() });
-	if (!session?.user.householdId) redirect('/login');
-	return session.user;
+	try {
+		return await api.account.me({});
+	} catch {
+		redirect('/login');
+	}
 }

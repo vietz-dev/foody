@@ -6,7 +6,7 @@ Hono, Effect und oRPC.
 
 ## Workspace
 
-- `apps/web` – Next.js-Frontend mit Authentifizierung und Prisma
+- `apps/web` – Next.js-Frontend; Anmeldung und Daten laufen über die API
 - `apps/api` – Hono/oRPC-API
 - `packages/contracts` – gemeinsame API-Verträge
 - `packages/hono-effect` – Effect-Integration für Hono/oRPC
@@ -78,7 +78,7 @@ Einstellungen. Sie sind für neue Worktrees nicht erforderlich.
 
 Tasks laufen über [Turborepo](https://turborepo.dev) (`turbo.json`): `pnpm build`,
 `pnpm check-types`, `pnpm lint` und `pnpm test`. Der Prisma-Client wird dabei
-automatisch generiert (`api#prisma:generate`), auch für `web`. Einzelne Pakete
+automatisch generiert (`api#prisma:generate`). Einzelne Pakete
 per Filter: `pnpm dev --filter=api`, `pnpm build --filter=web`.
 
 Die Docker-Images (`apps/web/Dockerfile`, `apps/api/Dockerfile`) nutzen

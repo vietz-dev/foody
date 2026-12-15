@@ -1,11 +1,10 @@
-import { headers } from 'next/headers';
-import { auth } from '@/lib/server/auth-next';
+import { api } from '@/lib/server/api';
 import { extractRecipeFromImages } from '@/lib/server/recipe-extractor';
 import { checkScanImages } from '@/lib/server/scan-limits';
 
 export async function POST(request: Request) {
-	const session = await auth.api.getSession({ headers: await headers() });
-	if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+	const user = await api.account.me({}).catch(() => null);
+	if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
 	let formData: FormData;
 	try {

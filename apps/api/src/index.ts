@@ -13,7 +13,7 @@ import { PlanService } from './services/plan/service.js';
 import { RecipeService } from './services/recipe/service.js';
 import { ShoppingListService } from './services/shoppingList/service.js';
 
-export type Context = { householdId: string; userId: string };
+export type Context = { householdId: string; userId: string; userName: string; userEmail: string };
 export type ContextResolver = (request: Request) => Promise<Context | null>;
 const os = implement<typeof contract, Context>(contract);
 const runtime = createHonoEffectRuntime(AppLive);
@@ -21,6 +21,13 @@ const runService: typeof runtime.runService = (tag, call, options) =>
   runtime.runService(tag, (service) => call(service).pipe(Effect.mapError(toOrpcError)), options);
 
 const router = os.router({
+  account: {
+    me: os.account.me.handler(({ context }) => ({
+      id: context.userId,
+      name: context.userName,
+      email: context.userEmail
+    }))
+  },
   recipes: {
     list: os.recipes.list.handler(({ context }) =>
       runService(RecipeService, (service) => service.list(context.householdId))
@@ -121,8 +128,15 @@ const router = os.router({
   }
 });
 
-export function createApp(resolveContext: ContextResolver = async () => null) {
+export type AuthHandler = (request: Request) => Promise<Response>;
+
+export function createApp(
+  resolveContext: ContextResolver = async () => null,
+  authHandler?: AuthHandler
+) {
   const app = new Hono();
+  // Sign-in, OIDC callback and sessions: the web app forwards its /api/auth requests here.
+  if (authHandler) app.on(['GET', 'POST'], '/api/auth/*', (c) => authHandler(c.req.raw));
   const handler = new RPCHandler(router, {
     interceptors: [onError((error) => console.error(describeErrorForLog(error)))]
   });
@@ -137,18 +151,26 @@ export function createApp(resolveContext: ContextResolver = async () => null) {
   return app;
 }
 
-const app = createApp((request) =>
-  runService(Auth, (auth) =>
-    auth
-      .getSession(request.headers)
-      .pipe(
+const app = createApp(
+  (request) =>
+    runService(Auth, (auth) =>
+      auth.getSession(request.headers).pipe(
         Effect.map((session) =>
           session?.user.householdId
-            ? { householdId: session.user.householdId, userId: session.user.id }
+            ? {
+                householdId: session.user.householdId,
+                userId: session.user.id,
+                userName: session.user.name,
+                userEmail: session.user.email
+              }
             : null
         )
       )
-  )
+    ),
+  (request) =>
+    runService(Auth, (auth) =>
+      Effect.tryPromise({ try: () => auth.instance.handler(request), catch: (cause) => cause })
+    )
 );
 export default app;
 if (process.env.NODE_ENV !== 'test')

@@ -28,12 +28,14 @@ export type RuntimeDeps =
   | PicnicService
   | Auth;
 
-// Session-only Better Auth on the same Prisma client the repositories use.
+// Better Auth (sign-in, OIDC, sessions) on the same Prisma client the repositories use; the web
+// app forwards /api/auth here.
 const authLayer = Layer.unwrapEffect(
   Effect.map(PrismaService, (prisma) =>
     AuthLive(
       authConfigFromEnv(process.env, {
         prisma,
+        oidcProviderId: 'pocket-id',
         context: defineContext({
           field: 'householdId',
           create: async () => (await prisma.household.create({ data: { name: 'Zuhause' } })).id
