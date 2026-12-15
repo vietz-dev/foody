@@ -10,13 +10,14 @@ const setup = (recipesByHousehold: Record<string, string[]>) => {
   const planned = new Set<string>();
   const portionCalls: number[] = [];
   const repository: IPlanRepository = {
-    list: () => Effect.succeed([]),
+    listRecipes: () => Effect.succeed([]),
+    listItems: () => Effect.succeed([]),
     recipeExists: (householdId, recipeId) =>
       Effect.succeed((recipesByHousehold[householdId] ?? []).includes(recipeId)),
-    setPlanned: (householdId, recipeId, value) =>
+    saveItem: (householdId, recipeId, create) =>
       Effect.sync(() => {
         const key = `${householdId}/${recipeId}`;
-        if (value) planned.add(key);
+        if (create.selected) planned.add(key);
         else planned.delete(key);
       }),
     portions: (_householdId, _recipeId, portions) =>
