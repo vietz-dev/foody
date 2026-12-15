@@ -1,9 +1,9 @@
-import { api } from '@/lib/server/api';
 import { extractRecipeFromImages } from '@/lib/server/recipe-extractor';
+import { currentUser } from '@/lib/server/session';
 import { checkScanImages } from '@/lib/server/scan-limits';
 
 export async function POST(request: Request) {
-	const user = await api.account.me({}).catch(() => null);
+	const user = await currentUser();
 	if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
 	let formData: FormData;
